@@ -1,0 +1,14 @@
+{
+  "entries": {
+    "github/gh-aw-actions/setup@v1.4.8": {
+      "repo": "github/gh-aw-actions/setup",
+      "version": "v1.4.8",
+      "sha": "77d9990c6365a3aec005be071518ac236abafce5"
+    },
+    "pnpm/action-setup@v6.1.0": {
+      "repo": "pnpm/action-setup",
+      "version": "v6.1.0",
+      "sha": "ea17c68df8912ef543352723c149a84f56e3d413"
+    }
+  }
+}
