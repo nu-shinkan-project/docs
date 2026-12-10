@@ -11,7 +11,7 @@
 3. docsリポジトリの **Settings → Secrets and variables → Actions** に、`COPILOT_GITHUB_TOKEN`というrepository secretとしてPATを登録する。
 4. ワークフローをmainへ反映後、Actionsの **Nightly ADR audit → Run workflow** でmainを選んで動作を確認する。
 
-`permissions.copilot-requests: none`は個人PATによる認証を選ぶために指定している。`write`へ変更するとOrganization課金が優先され、`COPILOT_GITHUB_TOKEN`が推論に使われなくなる。PATの期限切れ・失効時にはsecretを更新する。競合Issueの作成には、後続ジョブの`GITHUB_TOKEN`と`issues: write`を使う。
+`permissions.copilot-requests: none`は個人PATによる認証を選ぶために指定している。`write`へ変更するとOrganization課金が優先され、`COPILOT_GITHUB_TOKEN`が推論に使われなくなる。PATの期限切れ・失効時にはsecretを更新する。競合Issueの作成には、後続ジョブの`GITHUB_TOKEN`と`issues: write`を使う。メタデータの反映には専用ジョブの`GITHUB_TOKEN`と`contents: write`を使い、エージェントのリポジトリ権限は読み取り専用のままとする。
 
 認証の詳細は[GitHub Agentic Workflowsの認証仕様](https://github.github.io/gh-aw/reference/auth/)を参照する。
 
@@ -27,7 +27,11 @@
 - 変更は既存ADRのfront matterの`status`・`audit`に限定し、検証に失敗した場合は競合Issueの作成へ進まない。
 - 競合IssueはADR IDを使って既存のopen Issueとの重複を防ぐ。エージェントの成功とフレームワークの脅威検出の通過後に、専用ジョブで作成する。
 
-patchは自動でcommit・pushされない。監査結果を確認して別途反映する。反映しなければ次回も同じpending ADRが監査対象になる。
+patchは`persist-metadata`ジョブが自動でcommit・pushし、mainへ直接反映する。監査・脅威検出・競合Issue作成の成功後に、新しいcheckoutでpatchを適用し、監査前に保存した基準コミットと対象一覧を使って再検証する。許可する変更は既存ADRの`status`・`audit`だけで、本文・他のmetadata・ファイルの追加削除やモード変更は反映しない。差分がなければcommit・pushを省略する。
+
+監査開始後にmainが進んだ場合は反映を失敗させ、古い監査結果をrebaseやforce-pushしない。mainで新しいworkflow実行を開始して再監査する。push時に競合や権限エラーが起きた場合もジョブを失敗させる。成功時は実行サマリーに反映したコミットへのリンクを表示し、patchと報告書もartifactに保持する。
+
+mainへの反映には、リポジトリのルールで`GITHUB_TOKEN`による直接pushが許可されている必要がある。PRや承認を必須にする場合は、ルールに対応する反映方式へ変更する。`GITHUB_TOKEN`によるpushは通常のpush起点のworkflowを起動しない（[GitHubの実行トリガー仕様](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow)）。
 
 ## ワークフローを編集・再生成する
 

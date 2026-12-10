@@ -1,6 +1,6 @@
 ---
 name: Nightly ADR audit
-description: Audit pending draft ADRs and preserve metadata changes for review.
+description: Audit pending draft ADRs and automatically commit validated metadata changes to main.
 on:
   schedule:
     # 03:00 JST
@@ -164,6 +164,85 @@ jobs:
         uses: ./.github/actions/report-adr-conflicts
         with:
           result-directory: ${{ runner.temp }}/adr-audit
+  persist-metadata:
+    needs: [prepare, agent, detection, report-conflicts]
+    if: github.ref == 'refs/heads/main' && needs.prepare.outputs.has-targets == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - uses: pnpm/action-setup@v6.1.0
+        with:
+          package_json_file: .agents/skills/context-discovery/package.json
+      - name: Install metadata validation dependencies
+        run: pnpm --dir .agents/skills/context-discovery install --frozen-lockfile
+      # Use the original prepare artifact for the base and allowed targets.
+      - uses: actions/download-artifact@v8
+        with:
+          name: adr-audit-input
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: adr-audit-result
+          path: ${{ runner.temp }}/adr-audit-result
+      - name: Apply and validate audit patch
+        id: patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch="$RUNNER_TEMP/adr-audit-result/adr-audit.patch"
+          if [[ ! -f "$patch" ]]; then
+            echo "::error::The audit result artifact is missing adr-audit.patch."
+            exit 1
+          fi
+          if [[ ! -s "$patch" ]]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "メタデータの変更がないため、commit・pushをスキップしました。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          base=$(cat "$RUNNER_TEMP/adr-audit-base.txt")
+          if [[ "$base" != "$GITHUB_SHA" ]]; then
+            echo "::error::Audit base does not match the workflow commit."
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          if [[ "$(git rev-parse FETCH_HEAD)" != "$base" ]]; then
+            echo "::error::main changed after the audit started. Start a new workflow run on main."
+            exit 1
+          fi
+          git apply --check --index "$patch"
+          git apply --index "$patch"
+          # Reject edits to validation code before running it.
+          git diff --exit-code HEAD -- . ':!ADR/'
+          node .github/actions/report-adr-conflicts/check-audit-changes.mjs
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "適用後の差分がないため、commit・pushをスキップしました。" >> "$GITHUB_STEP_SUMMARY"
+          else
+            git diff --cached --stat
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Commit and push metadata to main
+        if: steps.patch.outputs.changed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(docs): apply ADR audit metadata" \
+            -m "Audit run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          # A normal push rejects concurrent updates; never force or rebase audit results.
+          git push origin HEAD:refs/heads/main
+          commit=$(git rev-parse HEAD)
+          echo "メタデータ更新をmainへ反映しました: [$commit]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$commit)" >> "$GITHUB_STEP_SUMMARY"
 ---
 
 # Nightly ADR監査
@@ -178,7 +257,7 @@ AGENTS.mdとcontext-discoveryの手順に従い、
 - 他のADRは比較用に参照できます。採用したADRの`supersedes`が示すaccepted ADRは、スキルに従ってsupersededへ更新します。
 - 編集は既存ADRのfront matterの`status`と`audit`に限定します。本文や他のファイルを変更しないでください。
 - metadata検証だけで合格にせず、対象・関連ADRの全文を比較してください。評価できなかった対象は通過扱いにしません。
-- 更新差分はartifactに保存されます。git commit、push、PR作成、Issue作成は行わないでください。競合Issueは後続ジョブが重複を確認して作成します。
+- 更新差分はartifactに保存され、後続の専用ジョブが検証後にmainへ自動commit・pushします。エージェント自身はgit commit、push、PR作成、Issue作成を行わないでください。競合Issueも後続ジョブが重複を確認して作成します。
 
 ## 結果の保存
 

@@ -10,6 +10,10 @@ try {
   ).trim();
   if (git("rev-parse", "HEAD").trim() !== base)
     throw new Error("The audit changed HEAD.");
+  if (git("diff", "--summary", base, "--").trim())
+    throw new Error(
+      "ADR additions, deletions, renames, and file mode changes are forbidden.",
+    );
   const untracked = git(
     "ls-files",
     "--others",
