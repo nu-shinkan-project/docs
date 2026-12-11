@@ -6,8 +6,8 @@ relevant-to:
   - CI基盤のローカルテスト
 id: refactor-ci-20261023-231627
 created-at: 2026-10-23T23:16:27+09:00
-status: draft
-audit: pending
+status: accepted
+audit: passed
 supersedes: []
 ---
 
