@@ -3,11 +3,15 @@ name: adr-audit
 description: "指定されたADRのうちdraftかつauditがpendingのものを監査する。規約に従ってstatus・auditと置換対象の状態を更新する。"
 ---
 
+# 参照資料について
+
+このスキルの `references/docs` はdocsルートへのシンボリックリンクである。docs内の文書・他スキルはこの入口から参照する。文書内の相対参照はdocs内で完結させる。循環を避けるため、`references/docs` は一括再帰探索の対象にせず、必要な文書へのリンクを辿る。
+
 # 監査待ちADRの監査と状態更新
 
-[文脈探索](../context-discovery/SKILL.md)で確認した規約を使い、[Nightly監査](../../../policy/documentation.md#nightly-監査)と[ADRの置換](../../../policy/documentation.md#adr-の置換)の規定に従う。以下のコマンドはdocsルートから実行する。収集・検証コマンド自体は文書を更新しない。
+[文脈探索](references/docs/.agents/skills/context-discovery/SKILL.md)で確認した規約を使い、[Nightly監査](references/docs/policy/documentation.md#nightly-監査)と[ADRの置換](references/docs/policy/documentation.md#adr-の置換)の規定に従う。以下のコマンドはdocsルートから実行する。収集・検証コマンド自体は文書を更新しない。
 
-1. 比較するADRと置換対象も含めて、[収集コマンド](../context-discovery/references/metadata-collection.md)でADR全体を収集し、監査対象の候補を選ぶ。
+1. 比較するADRと置換対象も含めて、[収集コマンド](references/docs/.agents/skills/context-discovery/references/metadata-collection.md)でADR全体を収集し、監査対象の候補を選ぶ。
 
    ```sh
    node .agents/skills/context-discovery/scripts/collect-frontmatter.mjs --docs-root . --path docs:ADR > /tmp/adr-collection.json
@@ -18,7 +22,7 @@ description: "指定されたADRのうちdraftかつauditがpendingのものを�
 
    `audit: conflict`のADRは、競合を解消して`pending`に戻されるまで再監査しない。他の状態や状態未指定のADRも対象外とする。対象外のADRは比較のために参照できるが、監査対象には追加しない。採用したADRによる置換対象の状態更新は手順4に従う。
 
-2. 収集時の診断を確認し、[基本metadata検証](../docs-audit/references/metadata-validation.md)とADR固有の検証を実行する。
+2. 収集時の診断を確認し、[基本metadata検証](references/docs/.agents/skills/docs-audit/references/metadata-validation.md)とADR固有の検証を実行する。
 
    ```sh
    node .agents/skills/docs-audit/scripts/check-document-metadata.mjs --input /tmp/adr-collection.json

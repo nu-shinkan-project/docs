@@ -1,6 +1,6 @@
 # 文書metadataの検証
 
-context-discoveryの[収集JSON](../../context-discovery/references/metadata-collection.md)を入力に、[文書運用規則](../../../../policy/documentation.md)が定めるmetadataを検証する。本文品質・リンク・ADR本文の競合は別に確認する。
+context-discoveryの[収集JSON](docs/.agents/skills/context-discovery/references/metadata-collection.md)を入力に、[文書運用規則](docs/policy/documentation.md)が定めるmetadataを検証する。本文品質・リンク・ADR本文の競合は別に確認する。
 
 Node.js 24以上を使う。外部実行依存はない。package.jsonとlockfileはpnpm 11.23.0で親workspaceと分離し、内部テストに `pnpm --dir .agents/skills/docs-audit --ignore-workspace test` を使える。メインから実行する場合はdirに `docs/` を付ける。
 
