@@ -2,12 +2,11 @@
 
 `collect-frontmatter.mjs` は指定範囲のMarkdownから先頭のYAMLフロントマターを収集する。
 
-規約適合や文書とタスクの関連性はフロントマターのみでは決定しない。候補の全文を読んで判断する。
-関連性判定においては，フロントマターはあくまでスクリーニングに用いる．
+フロントマターは候補の絞り込みに使い、規約適合・関連性は本文で判断する。
 
 ## 準備と実行
 
-Node.js 24以上とpnpmを使う。スキル自身のpackage.json・lockfileが依存を管理し、メインのnode_modulesには依存しない。pnpm 11.23.0を指定している。親workspaceを探索しないよう `--ignore-workspace` を指定する。
+Node.js 24以上とpnpm 11.23.0を使う。依存はスキル内に導入し、親workspaceを探索しないよう `--ignore-workspace` を指定する。
 
 ```sh
 # メインルートから
@@ -19,7 +18,7 @@ pnpm --dir .agents/skills/context-discovery install --ignore-workspace --frozen-
 node .agents/skills/context-discovery/scripts/collect-frontmatter.mjs --docs-root . > /tmp/documents.json
 ```
 
-内部ロジックのテストはdocsルートから `pnpm --dir .agents/skills/context-discovery --ignore-workspace test` を実行する。メインルートから実行する場合はdirに `docs/` を付ける。依存導入前に[package-manager指示](docs/instructions/tooling/package-manager.md)を確認する。Node・依存が未準備ならSKILL.mdの手動探索を使う。
+依存導入前に[package-manager指示](docs/instructions/tooling/package-manager.md)を確認する。Node・依存が未準備ならSKILL.mdの手動探索を使う。
 
 ## 対象
 
@@ -56,9 +55,9 @@ stdoutは次のschemaVersion=1のJSON、stderrは実行開始条件のエラー�
 }
 ```
 
-kindは配置・命名からadr・global-instruction・snippet・lesson・policy・design・explanation・skill・local-instruction・local-design・local-explanation・local-manual・template・unknownとして分類する。templatesを優先し、SKILL.mdとAGENTS.md等の専用名を区別する。rootIdとpathで安定順に並べる。
+kindは配置・命名による文書種別。templatesを優先し、分類できない文書はunknownとする。
 
-空と欠落はどちらもmetadata={}。先頭以外の区切りやコード例はmetadataとしない。BOM・LF・CRLFを扱う。文字列・リストなど元のmetadataの型を保持する。本文・ハッシュ・実行時刻・対象範囲・完了フラグは出力しない。
+空と欠落はどちらもmetadata={}。metadataの型は保持する。
 
 読取・解析に失敗した文書はmetadata={}とし、documents[].diagnosticsにcode・messageを残す。コードはfrontmatter-invalid・document-unreadable。列挙失敗はトップレベルにdirectory-unreadableと対象パスを記録する。指定範囲に列挙・読取・解析失敗があれば、トップレベルにscanning-incompleteを出す。対象外の文書や未収集のADR全体については通知しない。
 

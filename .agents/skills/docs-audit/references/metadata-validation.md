@@ -2,7 +2,7 @@
 
 context-discoveryの[収集JSON](docs/.agents/skills/context-discovery/references/metadata-collection.md)を入力に、[文書運用規則](docs/policy/documentation.md)が定めるmetadataを検証する。本文品質・リンク・ADR本文の競合は別に確認する。
 
-Node.js 24以上を使う。外部実行依存はない。package.jsonとlockfileはpnpm 11.23.0で親workspaceと分離し、内部テストに `pnpm --dir .agents/skills/docs-audit --ignore-workspace test` を使える。メインから実行する場合はdirに `docs/` を付ける。
+Node.js 24以上を使う。外部実行依存はない。
 
 ```sh
 # docsルートから
@@ -28,7 +28,7 @@ node docs/.agents/skills/docs-audit/scripts/check-document-metadata.mjs --input 
 
 stdoutにschemaVersion・outcome・issues・unassessedを持つJSONを出力する。
 
-- issuesはcode・severity（error／warning）・messageと、該当するrootId・path・field・sourceを持つ。sourceは規約のパスまたは標準Skill metadataの形式を示す。複数文書が関係する場合はrelatedPathsを付ける。
+- issuesは問題のcode・severity（error／warning）・message、対象文書・項目、根拠（source）を示す。
 - unassessedは収集失敗等で適用検査を実施できなかった項目を示す。入力外の文書は列挙しない。
 - outcomeはpassed＝適用検査が完了しerrorなし、failed＝規約不適合あり、incomplete＝入力不正または適用検査に未評価あり。errorと未評価が混在する場合はincompleteとして両方を報告する。警告だけではincompleteにしない。
 
